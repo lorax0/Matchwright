@@ -1,0 +1,40 @@
+[project]
+name = "matchwright"
+version = "1.0.0"
+description = "Football league schedule optimizer built on OR-Tools CP-SAT"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Franciszek Woźniak" }]
+requires-python = ">=3.11,<3.14"
+dependencies = ["ortools>=9.10"]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "openpyxl>=3.1"]
+dev = ["matchwright[api]", "pytest>=8", "httpx>=0.27", "ruff>=0.6", "mypy>=1.11", "types-openpyxl"]
+
+[project.scripts]
+matchwright = "matchwright.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["matchwright*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E741", "RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.11"
+packages = ["matchwright"]
+warn_unused_ignores = true
+warn_redundant_casts = true
