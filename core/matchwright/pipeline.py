@@ -8,6 +8,8 @@ from typing import Any
 
 from matchwright.instance import InvalidInput, parse_instance
 from matchwright.io import result_to_dict
+from matchwright.result import INFEASIBLE_PROVEN
+from matchwright.scheduling.conflict import find_conflict
 from matchwright.scheduling.model import ScheduleModel
 
 MALFORMED = (KeyError, TypeError, ValueError, AttributeError, IndexError)
@@ -24,7 +26,7 @@ def run(
     conflict: bool = True,
     on_update: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    """Solve one league."""
+    """Solve one league. ``on_update`` receives every intermediate result."""
     started = time.monotonic()
     try:
         inst = parse_instance(data)
@@ -33,8 +35,12 @@ def run(
     except MALFORMED as e:
         return {"status": "INVALID_INPUT", "reason": f"malformed data: {type(e).__name__}: {e}"}
 
-    res = ScheduleModel(inst).solve(time_limit=time_limit or default_time_limit(inst.n), workers=workers)
+    deadline = started + (time_limit or default_time_limit(inst.n))
+    res = ScheduleModel(inst).solve(time_limit=max(0.5, deadline - time.monotonic()), workers=workers)
+    if res.status == INFEASIBLE_PROVEN and conflict:
+        if on_update:
+            on_update(result_to_dict(res))
+        left = deadline - time.monotonic() - 0.5
+        res.conflict = find_conflict(inst, time_limit=max(0.5, left), workers=workers)
     out = result_to_dict(res)
-    if on_update:
-        on_update(out)
     return out | {"_meta": {"time": round(time.monotonic() - started, 2), "optimal": res.optimal}}
