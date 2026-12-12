@@ -1,0 +1,42 @@
+"""Picks the search strategy for an instance and runs it."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+
+from matchwright.instance import Instance
+from matchwright.result import FEASIBLE, UNKNOWN, SolveResult
+from matchwright.scheduling.model import ScheduleModel
+from matchwright.scheduling.two_phase import improve_two_phase
+
+DIRECT_SHARE_SMALL = 0.5
+DIRECT_SHARE_LARGE = 0.15
+
+OnImprove = Callable[[SolveResult], None] | None
+
+
+def solve(inst: Instance, deadline: float, workers: int = 2, on_improve: OnImprove = None) -> SolveResult:
+    def left() -> float:
+        return deadline - time.monotonic()
+
+    full = ScheduleModel(inst)
+    if full.cost is None:
+        return full.solve(time_limit=max(0.5, left()), workers=workers)
+    if inst.has_byes:
+        return full.solve(time_limit=max(0.5, left()), workers=workers)
+    return solve_quality(inst, full, left, workers, on_improve)
+
+
+def solve_quality(
+    inst: Instance, full: ScheduleModel, left: Callable[[], float], workers: int, on_improve: OnImprove
+) -> SolveResult:
+    share = DIRECT_SHARE_SMALL if inst.n <= 8 else DIRECT_SHARE_LARGE
+    res = full.solve(time_limit=max(0.5, left() * share), workers=workers)
+    if res.status == UNKNOWN:
+        return full.solve(time_limit=max(0.5, left()), workers=workers)
+    if res.status != FEASIBLE or res.optimal:
+        return res
+    if on_improve:
+        on_improve(res)
+    return improve_two_phase(inst, res, left, workers, on_improve)
