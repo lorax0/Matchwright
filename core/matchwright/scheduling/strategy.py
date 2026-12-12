@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 from matchwright.instance import Instance
 from matchwright.result import FEASIBLE, UNKNOWN, SolveResult
+from matchwright.scheduling.levels import levels_apply, solve_levels
 from matchwright.scheduling.model import ScheduleModel
 from matchwright.scheduling.two_phase import improve_two_phase
 
@@ -23,6 +24,8 @@ def solve(inst: Instance, deadline: float, workers: int = 2, on_improve: OnImpro
     full = ScheduleModel(inst)
     if full.cost is None:
         return full.solve(time_limit=max(0.5, left()), workers=workers)
+    if levels_apply(inst):
+        return solve_levels(inst, left, workers, on_improve)
     if inst.has_byes:
         return full.solve(time_limit=max(0.5, left()), workers=workers)
     return solve_quality(inst, full, left, workers, on_improve)
