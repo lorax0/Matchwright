@@ -12,6 +12,7 @@ from matchwright.io import result_to_dict
 from matchwright.result import INFEASIBLE_PROVEN, UNKNOWN, SolveResult
 from matchwright.scheduling.conflict import find_conflict
 from matchwright.scheduling.strategy import solve
+from matchwright.withdrawal import solve_withdrawal
 
 log = logging.getLogger(__name__)
 
@@ -33,6 +34,12 @@ def run(
 ) -> dict[str, Any]:
     """Solve one league. ``on_update`` receives every intermediate result."""
     started = time.monotonic()
+    if isinstance(data, dict) and data.get("withdrawn"):
+        limit = time_limit or default_time_limit(len(data.get("teams", [])), in_season=True)
+        try:
+            return solve_withdrawal(data, limit, workers, on_update)
+        except (InvalidInput, *MALFORMED) as e:
+            return {"status": "INVALID_INPUT", "reason": f"withdrawn: {e}"}
     try:
         inst = parse_instance(data)
     except InvalidInput as e:
@@ -57,4 +64,6 @@ def run(
         left = deadline - time.monotonic() - 0.5
         res.conflict = find_conflict(inst, time_limit=max(0.5, left), workers=workers)
     out = result_to_dict(res)
+    if inst.holiday_names and res.matches:
+        out["holidays"] = [{"round": r, "name": name} for r, name in sorted(inst.holiday_names.items())]
     return out | {"_meta": {"time": round(time.monotonic() - started, 2), "optimal": res.optimal}}
