@@ -1,0 +1,98 @@
+[
+ {
+  "name": "basic",
+  "teams": 8,
+  "legs": 1,
+  "status": "FEASIBLE",
+  "description": "Dwa wybory telewizji (jeden ze wskazanym gospodarzem) i para bezpieczeństwa Legia–Polonia.",
+  "description_en": "Two TV picks (one with a fixed host) and the Legia–Polonia security pair."
+ },
+ {
+  "name": "double-round",
+  "teams": 8,
+  "legs": 2,
+  "status": "FEASIBLE",
+  "description": "Liga 2-rundowa (wiosna jako lustro jesieni) z wyborami telewizji w obu rundach.",
+  "description_en": "A double round-robin (second leg mirrors the first) with TV picks in both legs."
+ },
+ {
+  "name": "tv-clash",
+  "teams": 8,
+  "legs": 1,
+  "status": "INFEASIBLE_PROVEN",
+  "description": "Wybory telewizji, które wykluczają się dopiero razem.",
+  "description_en": "TV picks that only clash together."
+ },
+ {
+  "name": "security-clash",
+  "teams": 8,
+  "legs": 1,
+  "status": "INFEASIBLE_PROVEN",
+  "description": "Para bezpieczeństwa i dwa nakazy gry u siebie w tej samej kolejce.",
+  "description_en": "A security pair and two home-required rules in the same round."
+ },
+ {
+  "name": "league-16",
+  "teams": 16,
+  "legs": 1,
+  "status": "FEASIBLE",
+  "description": "Liga 16 drużyn, wybory telewizji i pary bezpieczeństwa, jak najmniej przerw.",
+  "description_en": "16 teams, TV picks and security pairs, fewest breaks."
+ },
+ {
+  "name": "odd-7",
+  "teams": 7,
+  "legs": 2,
+  "status": "FEASIBLE",
+  "description": "7 drużyn (allow_byes), w każdej kolejce jedna drużyna pauzuje; pauza przerywa serię i nie jest przerwą.",
+  "description_en": "7 teams with byes; one team rests every round, and a bye interrupts a streak without counting as a break."
+ },
+ {
+  "name": "league-18",
+  "teams": 18,
+  "legs": 2,
+  "status": "FEASIBLE",
+  "description": "Ekstraklasa 18 drużyn, dwie rundy (34 kolejki): wybory telewizji w obu rundach, pary bezpieczeństwa, jak najmniej przerw.",
+  "description_en": "18 teams, double round-robin (34 rounds): TV picks in both legs, security pairs, fewest breaks."
+ },
+ {
+  "name": "league-24",
+  "teams": 24,
+  "legs": 2,
+  "status": "FEASIBLE",
+  "description": "Duża liga: 24 drużyny, dwie rundy (46 kolejek), telewizja i bezpieczeństwo; limit przerw na drużynę.",
+  "description_en": "A large league of 24 teams, double round-robin (46 rounds), TV and security; per-team break caps."
+ },
+ {
+  "name": "league-25",
+  "teams": 25,
+  "legs": 1,
+  "status": "FEASIBLE",
+  "description": "25 drużyn: nieparzysta liczba, w każdej kolejce jedna drużyna pauzuje (25 kolejek), telewizja i pary bezpieczeństwa.",
+  "description_en": "25 teams, an odd number, so one team rests every round (25 rounds); TV picks and security pairs."
+ },
+ {
+  "name": "business",
+  "teams": 16,
+  "legs": 1,
+  "status": "FEASIBLE",
+  "description": "Biznes: hity Legii, Lecha i Rakowa w kolejkach o największej oglądalności, Barbórka u siebie dla Śląska, godziny meczów i stadiony bez oświetlenia.",
+  "description_en": "Marquee matches for Legia, Lech and Raków in prime rounds, St. Barbara's Day at home for Silesian clubs, kick-off times and unlit stadiums."
+ },
+ {
+  "name": "referees",
+  "teams": 8,
+  "legs": 2,
+  "status": "FEASIBLE",
+  "description": "Sędziowie razem z terminarzem: 8 drużyn, dwie rundy, 6 sędziów z różnych miast, równa obsada, najkrótsze dojazdy, niedostępności.",
+  "description_en": "Referees with the schedule: 8 teams, double round-robin, 6 referees from different cities, balanced load, shortest travel, unavailability."
+ },
+ {
+  "name": "holiday-clash",
+  "teams": 16,
+  "legs": 1,
+  "status": "INFEASIBLE_PROVEN",
+  "description": "Konflikt biznesowy: Barbórka (Górnik i Piast u siebie 4 grudnia) kontra mecz telewizyjny Górnik – Piast w tej samej kolejce.",
+  "description_en": "Business conflict: St. Barbara's Day (Górnik and Piast at home on 4 December) vs the TV pick Górnik–Piast in the same round."
+ }
+]

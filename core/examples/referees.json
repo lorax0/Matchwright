@@ -1,0 +1,50 @@
+{
+ "teams": [
+  "Legia",
+  "Lech",
+  "Rakow",
+  "Jagiellonia",
+  "Pogon",
+  "Gornik",
+  "Piast",
+  "Slask"
+ ],
+ "legs": 2,
+ "security_pairs": [],
+ "referees": [
+  {
+   "id": "S1",
+   "city": "Warszawa",
+   "unavailable_rounds": [
+    3
+   ]
+  },
+  {
+   "id": "S2",
+   "city": "Krakow"
+  },
+  {
+   "id": "S3",
+   "city": "Poznan",
+   "unavailable_rounds": [
+    7
+   ]
+  },
+  {
+   "id": "S4",
+   "city": "Gdansk"
+  },
+  {
+   "id": "S5",
+   "city": "Wroclaw"
+  },
+  {
+   "id": "S6",
+   "city": "Katowice",
+   "unavailable_rounds": [
+    5,
+    6
+   ]
+  }
+ ]
+}

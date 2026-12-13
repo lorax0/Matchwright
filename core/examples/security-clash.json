@@ -1,0 +1,48 @@
+{
+ "teams": [
+  "Legia",
+  "Lech",
+  "Wisla",
+  "Polonia",
+  "Rakow",
+  "Jagiellonia",
+  "Pogon",
+  "Gornik"
+ ],
+ "legs": 1,
+ "tv_picks": [
+  {
+   "id": "TV1",
+   "round": 2,
+   "teams": [
+    "Lech",
+    "Rakow"
+   ]
+  }
+ ],
+ "security_pairs": [
+  {
+   "id": "B1",
+   "teams": [
+    "Legia",
+    "Polonia"
+   ]
+  }
+ ],
+ "home_required": [
+  {
+   "id": "N1",
+   "team": "Legia",
+   "rounds": [
+    3
+   ]
+  },
+  {
+   "id": "N2",
+   "team": "Polonia",
+   "rounds": [
+    3
+   ]
+  }
+ ]
+}

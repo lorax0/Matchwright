@@ -1,0 +1,47 @@
+{
+ "teams": [
+  "Legia",
+  "Lech",
+  "Rakow",
+  "Jagiellonia",
+  "Pogon",
+  "Gornik",
+  "Piast",
+  "Slask",
+  "Cracovia",
+  "Widzew",
+  "Lechia",
+  "Korona",
+  "Radomiak",
+  "Zaglebie",
+  "Motor",
+  "Stal"
+ ],
+ "legs": 1,
+ "objectives": [
+  "breaks"
+ ],
+ "season_start": "2026-08-28",
+ "tv_picks": [
+  {
+   "id": "TV1",
+   "round": 15,
+   "teams": [
+    "Gornik",
+    "Piast"
+   ]
+  }
+ ],
+ "hot_holidays": [
+  {
+   "id": "BARB",
+   "name": "Barbórka",
+   "date": "2026-12-04",
+   "clubs": [
+    "Gornik",
+    "Piast"
+   ],
+   "hard": true
+  }
+ ]
+}

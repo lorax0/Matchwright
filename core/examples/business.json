@@ -1,0 +1,70 @@
+{
+ "teams": [
+  "Legia",
+  "Lech",
+  "Rakow",
+  "Jagiellonia",
+  "Pogon",
+  "Gornik",
+  "Piast",
+  "Slask",
+  "Cracovia",
+  "Widzew",
+  "Lechia",
+  "Korona",
+  "Radomiak",
+  "Zaglebie",
+  "Motor",
+  "Stal"
+ ],
+ "legs": 1,
+ "season_start": "2026-08-28",
+ "tv_picks": [
+  {
+   "id": "TV1",
+   "round": 1,
+   "teams": [
+    "Legia",
+    "Lech"
+   ],
+   "home": "Legia"
+  }
+ ],
+ "security_pairs": [],
+ "hot_clubs": [
+  "Legia",
+  "Lech",
+  "Rakow"
+ ],
+ "hot_rounds": [
+  1,
+  8,
+  15
+ ],
+ "hot_holidays": [
+  {
+   "id": "BARB",
+   "name": "Barbórka",
+   "date": "2026-12-04",
+   "clubs": [
+    "Gornik",
+    "Piast"
+   ]
+  },
+  {
+   "id": "NIEP",
+   "name": "Święto Niepodległości",
+   "date": "2026-11-11"
+  }
+ ],
+ "allowed_times": [
+  "12:30",
+  "15:00",
+  "17:30",
+  "20:00"
+ ],
+ "unlit_stadiums": [
+  "Stal",
+  "Zaglebie"
+ ]
+}
