@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
+from matchwright.extras.model import solve_extras
 from matchwright.instance import Instance
 from matchwright.result import FEASIBLE, UNKNOWN, SolveResult
 from matchwright.scheduling.cap import cap_apply, solve_cap
@@ -25,6 +26,8 @@ def solve(inst: Instance, deadline: float, workers: int = 2, on_improve: OnImpro
 
     if inst.mode == "in_season":
         return solve_in_season(inst, left, workers, on_improve)
+    if inst.extras is not None:
+        return solve_extras(inst, inst.extras, left, workers, on_improve)
     if cap_apply(inst):
         return solve_breaks_large(inst, left, workers, on_improve)
 

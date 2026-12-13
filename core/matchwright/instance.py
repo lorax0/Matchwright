@@ -137,6 +137,11 @@ def parse_instance(data: dict[str, Any]) -> Instance:
         **_parse_conditions(data),
     )
     _check_teams(inst)
+    from matchwright.extras.config import parse_extras
+
+    ex = parse_extras(inst)
+    inst.extras = ex if ex is not None and ex.active else None
+    inst.holiday_names = ex.holiday_names if ex is not None else {}
     return inst
 
 
