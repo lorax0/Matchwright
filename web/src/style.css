@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-pitch-50: #effaf3;
+  --color-pitch-100: #d8f3e1;
+  --color-pitch-200: #b3e6c6;
+  --color-pitch-500: #1f9d55;
+  --color-pitch-600: #15803d;
+  --color-pitch-700: #116a33;
+  --color-pitch-800: #0f552b;
+  --color-pitch-900: #0b3d20;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    @apply rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm shadow-xs outline-none
+      transition focus:border-pitch-500 focus:ring-2 focus:ring-pitch-500/20 disabled:bg-slate-50 disabled:text-slate-400;
+  }
+  input[type="checkbox"] {
+    @apply size-4 accent-pitch-600;
+  }
+  summary {
+    @apply cursor-pointer select-none;
+  }
+}
+
+@layer components {
+  .matrix-cell {
+    @apply h-7 min-w-7 border border-white text-center text-xs font-semibold;
+  }
+  .matrix-cell.H {
+    @apply bg-pitch-100 text-pitch-800;
+  }
+  .matrix-cell.A {
+    @apply bg-slate-100 text-slate-500;
+  }
+  .matrix-cell.P {
+    @apply bg-white text-slate-300;
+  }
+  .matrix-cell.break {
+    @apply ring-2 ring-rose-500 ring-inset;
+  }
+}
