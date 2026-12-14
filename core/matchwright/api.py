@@ -11,13 +11,15 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
-from matchwright import __version__
-from matchwright.pipeline import run
 from pydantic import BaseModel, Field
+
+from matchwright import __version__
+from matchwright.export import to_xlsx
+from matchwright.pipeline import run
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE_DIRS = [Path(p) for p in os.environ.get("MATCHWRIGHT_EXAMPLES", str(ROOT / "examples")).split(os.pathsep) if p]
@@ -25,6 +27,8 @@ WEB_DIST = Path(os.environ.get("MATCHWRIGHT_WEB_DIST", ROOT.parent / "web" / "di
 MAX_TIME_LIMIT = 120.0
 EXAMPLE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 EXAMPLE_FIELDS = ("name", "teams", "legs", "status", "description", "description_en")
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+XLSX_FILE = {"pl": "terminarz", "en": "schedule"}
 
 app = FastAPI(title="Matchwright", version=__version__)
 
@@ -33,6 +37,12 @@ class SolveRequest(BaseModel):
     data: dict[str, Any] = Field(description="league definition, see the README")
     time_limit: float | None = Field(None, gt=0, le=MAX_TIME_LIMIT, description="seconds; default depends on size")
     conflict: bool = Field(True, description="explain infeasible inputs")
+
+
+class ExportRequest(BaseModel):
+    data: dict[str, Any] = Field(description="league definition the schedule was built for")
+    matches: list[dict[str, Any]] = Field(description="scheduled matches: round, home, away")
+    lang: Literal["pl", "en"] = Field("pl", description="workbook language")
 
 
 @app.get("/api/health")
@@ -64,6 +74,16 @@ def example(name: str) -> dict[str, Any]:
 @app.post("/api/solve")
 def solve(req: SolveRequest) -> dict[str, Any]:
     return run(req.data, time_limit=req.time_limit, conflict=req.conflict)
+
+
+@app.post("/api/export/xlsx")
+def export_xlsx(req: ExportRequest) -> Response:
+    try:
+        body = to_xlsx(req.data, req.matches, req.lang)
+    except (KeyError, TypeError, ValueError) as e:
+        raise HTTPException(400, f"malformed data: {e!r}") from e
+    disposition = f'attachment; filename="{XLSX_FILE[req.lang]}.xlsx"'
+    return Response(body, media_type=XLSX, headers={"Content-Disposition": disposition})
 
 
 if WEB_DIST.is_dir():
