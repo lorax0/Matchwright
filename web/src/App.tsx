@@ -1,29 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  getExample,
-  listExamples,
-  solve,
-  type Example,
-  type SolveResult,
-  type TestData,
-} from "./lib/api";
+import { getExample, listExamples, solve, type Example, type SolveResult, type TestData } from "./lib/api";
 import { LangSwitch, PitchIcon } from "./components/Header";
 import { withoutCondition } from "./components/ConflictReport";
+import ConditionsEditor from "./components/editors/ConditionsEditor";
+import ExtrasEditor from "./components/editors/ExtrasEditor";
+import TvPicksEditor, { type TvPick } from "./components/editors/TvPicksEditor";
 import ResultView from "./components/results/ResultView";
 import { Button, Card, ErrorText, Field, Spinner, Tag } from "./components/ui";
 
 const SAMPLE: TestData = {
-  teams: [
-    "Legia",
-    "Polonia",
-    "Wisla",
-    "Lech",
-    "Rakow",
-    "Jagiellonia",
-    "Pogon",
-    "Gornik",
-  ],
+  teams: ["Legia", "Polonia", "Wisla", "Lech", "Rakow", "Jagiellonia", "Pogon", "Gornik"],
   legs: 1,
   tv_picks: [
     { id: "TV1", round: 3, teams: ["Legia", "Wisla"] },
@@ -53,6 +40,18 @@ export default function App() {
       return { error: t("app.errJson", { message: (e as Error).message }) };
     }
   }, [text, t]);
+
+  function setField(field: string, value: unknown) {
+    if (!parsed.data) return;
+    const next: TestData = { ...parsed.data, [field]: value };
+    const empty = value === "" || value === undefined || (Array.isArray(value) && value.length === 0);
+    if (empty && field !== "tv_picks") delete next[field];
+    setText(JSON.stringify(next, null, 2));
+  }
+
+  function setTvPicks(picks: TvPick[]) {
+    setField("tv_picks", picks);
+  }
 
   function removeAndRun(id: string) {
     if (!parsed.data) return;
@@ -97,13 +96,8 @@ export default function App() {
   }
 
   const current = examples.find((ex) => ex.name === loaded);
-  const description =
-    current &&
-    (i18n.resolvedLanguage === "en"
-      ? current.description_en
-      : current.description);
-  const conflict =
-    result?.status === "INFEASIBLE_PROVEN" ? result.conflict : undefined;
+  const description = current && (i18n.resolvedLanguage === "en" ? current.description_en : current.description);
+  const conflict = result?.status === "INFEASIBLE_PROVEN" ? result.conflict : undefined;
 
   return (
     <div className="min-h-screen">
@@ -126,10 +120,7 @@ export default function App() {
         <div className="min-w-0 space-y-4">
           <Card title={t("app.league")}>
             <Field label={t("app.example")}>
-              <select
-                onChange={(e) => loadExample(e.target.value)}
-                value={current ? loaded : ""}
-              >
+              <select onChange={(e) => loadExample(e.target.value)} value={current ? loaded : ""}>
                 <option value="">{t("app.examplePlaceholder")}</option>
                 {examples.map((ex) => (
                   <option key={ex.name} value={ex.name}>
@@ -139,30 +130,28 @@ export default function App() {
                 ))}
               </select>
             </Field>
-            {description && (
-              <p className="mt-2 text-sm text-slate-600">{description}</p>
-            )}
+            {description && <p className="mt-2 text-sm text-slate-600">{description}</p>}
             {parsed.data ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
-                <Tag tone="pitch">
-                  {t("common.teamsCount", { count: parsed.data.teams.length })}
-                </Tag>
-                <Tag tone="pitch">
-                  {t("common.legsCount", { count: parsed.data.legs ?? 1 })}
-                </Tag>
-                {parsed.data.allow_byes ? (
-                  <Tag tone="pitch">{t("app.withByes")}</Tag>
-                ) : null}
+                <Tag tone="pitch">{t("common.teamsCount", { count: parsed.data.teams.length })}</Tag>
+                <Tag tone="pitch">{t("common.legsCount", { count: parsed.data.legs ?? 1 })}</Tag>
+                {parsed.data.allow_byes ? <Tag tone="pitch">{t("app.withByes")}</Tag> : null}
               </div>
             ) : (
               <ErrorText>{parsed.error}</ErrorText>
             )}
           </Card>
 
+          {parsed.data && (
+            <>
+              <TvPicksEditor key={loaded} data={parsed.data} onChange={setTvPicks} conflict={conflict} />
+              <ConditionsEditor key={`c-${loaded}`} data={parsed.data} onChange={setField} conflict={conflict} />
+              <ExtrasEditor key={`e-${loaded}`} data={parsed.data} onChange={setField} />
+            </>
+          )}
+
           <details className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <summary className="text-sm font-semibold text-slate-700">
-              {t("app.json")}
-            </summary>
+            <summary className="text-sm font-semibold text-slate-700">{t("app.json")}</summary>
             <textarea
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -183,18 +172,9 @@ export default function App() {
                 onChange={(e) => setTimeLimit(e.target.value)}
               />
             </Field>
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => run()}
-              disabled={busy}
-            >
+            <Button variant="primary" size="lg" onClick={() => run()} disabled={busy}>
               {busy && <Spinner />}
-              {busy
-                ? t("app.solving")
-                : result
-                  ? t("app.resolve")
-                  : t("app.solve")}
+              {busy ? t("app.solving") : result ? t("app.resolve") : t("app.solve")}
             </Button>
           </div>
           {error && <ErrorText>{error}</ErrorText>}
@@ -207,21 +187,12 @@ export default function App() {
                 <span className="grid size-20 place-items-center rounded-full bg-pitch-50 text-pitch-600">
                   <PitchIcon className="size-11" />
                 </span>
-                <h2 className="mt-4 text-lg font-semibold text-slate-900">
-                  {t("app.emptyTitle")}
-                </h2>
-                <p className="mt-1 max-w-sm text-sm text-slate-500">
-                  {t("app.emptyText")}
-                </p>
+                <h2 className="mt-4 text-lg font-semibold text-slate-900">{t("app.emptyTitle")}</h2>
+                <p className="mt-1 max-w-sm text-sm text-slate-500">{t("app.emptyText")}</p>
               </div>
             )}
             {result && solvedData && (
-              <ResultView
-                result={result}
-                data={solvedData}
-                onRemove={removeAndRun}
-                busy={busy}
-              />
+              <ResultView result={result} data={solvedData} onRemove={removeAndRun} busy={busy} />
             )}
           </div>
         </div>
