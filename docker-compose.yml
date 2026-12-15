@@ -1,0 +1,19 @@
+# Operator app: FastAPI backend (core) and React frontend (web) behind nginx.
+#   docker compose up --build -d   ->  http://localhost:8081 (override with WEB_PORT)
+services:
+  api:
+    build:
+      context: ./core
+      target: api
+    cpus: 2
+    mem_limit: 1g
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
