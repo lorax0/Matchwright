@@ -1,93 +1,125 @@
 # Matchwright
 
+[![pipeline](https://gitlab.com/lorax0/matchwright/badges/main/pipeline.svg)](https://gitlab.com/lorax0/matchwright/-/pipelines)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![python](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
+**Football league fixture scheduling with constraint programming.** Matchwright builds a full season
+schedule that satisfies broadcasters, police and stadium constraints, and when no schedule exists it
+*proves* it and names the smallest set of requirements that clash.
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+Built on Google OR-Tools CP-SAT, with a bilingual (Polish/English) web app for league operators
+(React, Tailwind CSS, i18next, FastAPI).
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/lorax0/matchwright.git
-git branch -M main
-git push -uf origin main
+16 teams · 30 rounds · TV picks, derby separation, closed stadiums, max 3 home games in a row
+→ schedule with the provably minimal number of home/away breaks, in seconds
 ```
 
-## Integrate with your tools
+![Conflict explanation and one-click repair](docs/images/demo.gif)
 
-* [Set up project integrations](https://gitlab.com/lorax0/matchwright/-/settings/integrations)
+## Highlights
 
-## Collaborate with your team
+- **Never a false "impossible".** A league is reported infeasible only with a solver proof. The report
+  is an *irreducible* conflict: drop any one listed requirement and a schedule exists
+  (e.g. *"TV pick Górnik–Piast in round 15"* vs *"Silesian clubs at home on St. Barbara's Day"*).
+- **Optimal, not just valid.** Fewest home/away breaks with a proof of optimality for single round-robin
+  leagues (6–10 s for 16 teams), and strong results for 24-team double round-robin leagues within 14 s.
+- **Mid-season repair.** A stadium closes or a broadcaster wants a new match: the schedule is repaired
+  with the fewest possible changes and played rounds stay untouched. A club withdrawing after round 10
+  of 25 is rescheduled with 8 changes, proven minimal, in ~3 s.
+- **Real-world extras.** Referee assignment with travel distances, marquee matches in prime rounds,
+  local holidays at home, and kick-off times that respect sunset: in December the sun sets ~50 minutes
+  earlier in Suwałki than in Zgorzelec, which matters for stadiums without floodlights.
+- **Anytime and safe.** Every improved schedule is written atomically, so an interrupted run always
+  leaves the latest valid result. The CLI image runs with no network, read-only, as a non-root user.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+## Quick start
 
-## Test and Deploy
+**Web app** (FastAPI backend + React frontend behind nginx):
 
-Use the built-in continuous integration in GitLab.
+```bash
+docker compose up --build -d          # http://localhost:8081  (WEB_PORT=9000 to change)
+```
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+Load one of the bundled examples (8 to 25 teams, an infeasible case, referees, holidays), edit TV picks
+and constraints, solve, inspect the home/away matrix and export to XLSX.
 
-***
+**CLI:**
 
-# Editing this README
+```bash
+cd core
+uv venv --python 3.12 .venv && source .venv/bin/activate
+uv pip install -e ".[dev]"
+matchwright --input examples/basic.json --output result.json
+pytest && mypy
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**Docker CLI image:**
 
-## Suggestions for a good README
+```bash
+docker build -t matchwright core
+mkdir -p io && chmod 777 io && cp core/examples/basic.json io/data.json
+docker run --rm --network none --cpus 2 -m 1g --read-only --tmpfs /tmp --user 10000 \
+  -v "$PWD/io:/io" matchwright --input /io/data.json --output /io/result.json
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## Screenshots
 
-## Name
-Choose a self-explaining name for your project.
+| Fewest breaks, proven optimal | Why there is no schedule |
+|---|---|
+| ![Home/away matrix of a 16-team league](docs/images/schedule.png) | ![Irreducible conflict between a TV pick and a holiday](docs/images/conflict.png) |
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## How it works
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```
+JSON ─► validate ─► pick a method ─► CP-SAT model(s) ─► independent checker ─► atomic write
+                          └─ infeasible ─► assumption literals ─► deletion-minimised conflict
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+| Problem | Approach |
+|---|---|
+| Any league, hard constraints | One CP-SAT model; the second half of the season mirrors the first, so only half the variables exist |
+| Fewest breaks, single round-robin | **Level decomposition** from round-robin theory (≥ N−2 breaks, even count, at most two teams without breaks) into small subproblems; closing every level below the incumbent proves optimality |
+| Fewest breaks, large leagues | Lighter pair/venue model plus a **cascade of per-team break caps** (k = 2, 3, …): tight caps fail in milliseconds, the first feasible one narrows the search |
+| Other objectives | **Two-phase**: home/away pattern first, then match assignment, with conflict-driven pattern cuts |
+| Mid-season changes | **Large Neighbourhood Search**: free only the rounds that break new rules, the recently changed ones and a few random ones; minimise moved matches |
+| Odd number of teams | Explicit bye state: a bye interrupts a streak and is not a break |
+| Club withdrawal | Dedicated model with any number of byes; played matches enter the constraints as constants |
+| Referees, kick-offs | Joint model solved in three phases: schedule, then assignment, then joint polish with hints |
+| No schedule exists | Each constraint gets an assumption literal; the CP-SAT core is shrunk by deletion to an irreducible set |
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Objectives (fewest breaks, no breaks at the season edges, per-team limits, balanced halves) live only in
+the objective function, never as hard constraints, so they can't cause a false infeasibility.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Verification
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+A solver that claims proofs needs checks independent of itself:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+1. **Independent checker**: every schedule from a helper model passes `check.py` before it's written.
+2. **Reference model**: a second CP-SAT model written from scratch in a different formulation
+   (round as an integer + AllDifferent) confirms infeasibility, optimality and conflict irreducibility.
+3. **Fuzzing** (`core/scripts/fuzz.py`): random and extreme cases across every path, including about
+   50 kinds of malformed input. Fuzzing found four real bugs, each fixed and pinned by a test.
+4. **Automated tests**: over 100 for the solver (rules, integration from JSON through the API to XLSX, edge
+   cases, performance regression thresholds for time and quality) and unit tests for the web app.
+5. **Static checks**: ruff, mypy, TypeScript in strict mode and Prettier, also run as `pre-commit` hooks.
+6. **CI** (`.gitlab-ci.yml`): all of the above, plus the hardened Docker image run on a sample.
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Repository layout
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+| Path | Contents |
+|---|---|
+| [`core/`](core/README.md) | `matchwright` Python package: solver (OR-Tools CP-SAT), CLI, FastAPI, tests, fuzzer, examples |
+| [`web/`](web/README.md) | Operator app (React, Vite, TypeScript, Tailwind CSS, i18next) |
+| `core/Dockerfile` | Hardened CLI image (default target) and the API image (`--target api`) |
+| `docker-compose.yml` | Web app: API + frontend |
+| `.pre-commit-config.yaml` | ruff, Prettier and basic file checks before every commit |
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Input format, solver internals, how to add a constraint and benchmarks: [`core/README.md`](core/README.md).
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Originally built in a team at a 2026 football scheduling hackathon.
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+MIT, see [`LICENSE`](LICENSE).
