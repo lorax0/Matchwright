@@ -1,0 +1,43 @@
+stages:
+  - test
+
+core:
+  stage: test
+  image: python:3.12-slim
+  before_script:
+    - cd core
+    - pip install --quiet -e ".[dev]"
+  script:
+    - ruff check .
+    - ruff format --check .
+    - mypy
+    - pytest -q
+
+docker:
+  stage: test
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - docker build -t matchwright core
+    # Hardened run: no network, 2 CPUs, 1 GB, read-only filesystem, non-root user.
+    # The input goes in on stdin because volumes are not shared with the dind service.
+    - >
+      docker run --rm -i --network none --cpus 2 -m 1g --user 10000 --read-only --tmpfs /tmp
+      --entrypoint sh matchwright
+      -c 'cat > /tmp/data.json && matchwright --input /tmp/data.json --output /tmp/result.json && cat /tmp/result.json'
+      < core/examples/basic.json > result.json
+    - grep -q FEASIBLE result.json
+
+web:
+  stage: test
+  image: node:22-slim
+  before_script:
+    - cd web
+    - npm ci
+  script:
+    - npm run check
+    - npm test
+    - npm run build
